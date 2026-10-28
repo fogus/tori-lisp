@@ -4,6 +4,11 @@
 birds. A passing familiarity with Lisp and Lisp-like languages is
 presumed.*
 
+In the examples below, lines beginning with `鳥>` are what you type at
+the TL console and lines beginning with `;;=>` are the results the
+console prints. The `;;=>` marker is console output, not code: TL has
+no comment syntax, so it must never appear in a program.
+
 TL programs consist of expressions. The simplest expressions are
 things like numbers and strings, which evaluate to themselves.
 
@@ -13,12 +18,20 @@ things like numbers and strings, which evaluate to themselves.
     鳥>  "foo"
     ;;=> 'foo'
 
+All numbers are JavaScript double-precision floats, so there is no
+separate integer type: `3` and `3.0` are the same value, and `(/ 1 0)`
+is `Infinity`. Strings have no escape sequences; a string may contain
+spaces and anything but a double quote, and line breaks and tabs
+inside string literals are not supported.
+
 There's an important detail about TL that bears mentioning at this
 time. That is, the language is hosted on the JavaScript programming
 language and thus "bottoms-out" at JavaScript data-types and
 structures. Therefore, the TL console will always display its
 results as JavaScript types and indeed, the evaluation engine of
-the language operates on and with JavaScript types and functions.
+the language operates on and with JavaScript types and functions. The
+exact way the console prints things such as functions and maps is up to
+the host, and varies a little between versions of Node.
 
 TL is like most Lisp-like languages in that the list form
 represents a function call:
@@ -26,15 +39,15 @@ represents a function call:
     鳥>  (+ 1 2)
     ;;=> 3
 
-Since expression and evaluation are both defined recursively, 
+Since expression and evaluation are both defined recursively,
 programs can be as complex as you want:
 
     鳥>  (+ (+ 1 2) (+ 3 (+ 4 5)))
-    ;;=> 15 
+    ;;=> 15
 
-Unlike many Lisps, TL functions always expect a fixed number of 
-arguments. For example, the `+` function shown above expects to
-receive 2 arguments and if it receives too many then an error
+Unlike many Lisps, TL's built-in functions always expect a fixed
+number of arguments. For example, the `+` function shown above expects
+to receive 2 arguments and if it receives too many then an error
 occurs:
 
     鳥>  (+ 1 2 3)
@@ -46,85 +59,102 @@ a new function will be returned:
     鳥>  (+ 1)
     ;;=> [Function: curried]
 
-Functions in TL are "curried" by default. This means that when a 
-function is called it might return another function that expects to 
-receive the remainder of its expected arguments. Once all of the 
-expected arguments are received the function is executed and a 
+Functions in TL are "curried" by default. This means that when a
+function is called it might return another function that expects to
+receive the remainder of its expected arguments. Once all of the
+expected arguments are received the function is executed and a
 result returned.
 
     鳥>  ((+ 1) 2)
     ;;=> 3
+
+When you partially apply one of the binary arithmetic or comparison
+functions, the argument you supply becomes the *left* operand:
+
+    鳥>  ((- 5) 2)
+    ;;=> 3
+    鳥>  ((< 3) 4)
+    ;;=> true
+
+The first is `(- 5 2)` and the second is `(< 3 4)`. Keep this in mind
+when you hand something like `(- 1)` to `map`.
 
 Lisp dialects like TL have a data type most languages don't:
 symbols.  We've already seen one: `+` is a symbol.  Symbols don't
 evaluate to themselves the way numbers and strings do.  They return
 whatever value they've been assigned.
 
-If we give `foo` the value 13 in the global scope, it will return 
+If we give `foo` the value 13 in the global scope, it will return
 13 when evaluated:
 
     鳥>  (def foo 13)
-	;;=> 13
+    ;;=> 13
     鳥>  foo
-	;;=> 13
+    ;;=> 13
 
 You can turn off evaluation by putting a single quote character
 before an expression.  So `'foo` returns the JavaScript equivalent
 to a TL symbol `"'foo"`.
 
     鳥>  'foo
-	;;=> "'foo"
+    ;;=> "'foo"
 
 Particularly observant readers may be wondering how we got away
-with using `foo` as the first argument to `def`.  If the arguments 
-are evaluated left to right, why didn't this cause an error when 
+with using `foo` as the first argument to `def`.  If the arguments
+are evaluated left to right, why didn't this cause an error when
 `foo` was evaluated?  There are some operators that violate the usual
 evaluation rule, and `def` is one of them.  Its first argument isn't
-evaluated.
+evaluated. These operators are called special forms and there are
+only a few of them: `quote`, `do`, `if`, `cond`, `let`, `def`, `λ`,
+`and`, `or`, `defprotocol`, `extend-type` and `import`. We will meet
+all of them before we're done.
 
     鳥>  (+ 1 2)
-	;;=> 3
+    ;;=> 3
     鳥>  '(+ 1 2)
-	;;=> ["'+", 1, 2]
+    ;;=> ["'+", 1, 2]
 
 The first expression returns the number 3.  The second, because it
-was quoted, returns a JS array consisting of the string `"'+` and the 
+was quoted, returns a JS array consisting of the string `"'+` and the
 numbers 1 and 2. The use of the pattern `"'symbol"` is the way that
-symbols are encoded in TL.
+symbols are encoded in TL. (A consequence is that a string whose first
+character is an apostrophe can't reliably be told apart from a symbol,
+so avoid creating them.)
 
 You can build up TL lists with `cons`, which returns a list with a new
 element on the front:
 
     鳥>  (cons 'f '(a b))
-	;;=> [ "'f", "'a", "'b" ]
+    ;;=> [ "'f", "'a", "'b" ]
 
 It doesn't change the original list:
 
-    鳥> (def x '(a b))
-    ;=> [ "'a", "'b" ]
-	
-    鳥> (cons 'f x)
+    鳥>  (def x '(a b))
+    ;;=> [ "'a", "'b" ]
+
+    鳥>  (cons 'f x)
     ;;=> [ "'f", "'a", "'b" ]
-	
-    鳥> x
-    ;=> [ "'a", "'b" ]
 
-The empty list is represented by the symbol `nil`, which is defined
-to evaluate to itself.  So to make a list of one element you say:
+    鳥>  x
+    ;;=> [ "'a", "'b" ]
 
-    鳥> (cons 'a nil)
-	;;=> [ "'a" ]
+The empty list is the value of the global name `nil`, which is
+represented by an empty JavaScript array.  So to make a list of one
+element you say:
 
-You can take lists apart with car and cdr, which return the first
+    鳥>  (cons 'a nil)
+    ;;=> [ "'a" ]
+
+You can take lists apart with `first` and `rest`, which return the first
 element and everything but the first element respectively:
 
     鳥>  (first '(a b c))
-	;;=> "'a"
-	
-    鳥>  (rest '(a b c))
-	;;=> ["'b", "'c"]
+    ;;=> "'a"
 
-Additionally, TL provides a `head` function to take apart a list by 
+    鳥>  (rest '(a b c))
+    ;;=> ["'b", "'c"]
+
+Additionally, TL provides a `head` function to take apart a list by
 returning a list of the first element:
 
     鳥>  (head '(a b c))
@@ -133,21 +163,27 @@ returning a list of the first element:
 To create a list with many elements you can use the `list` function:
 
     鳥>  (list 'a 1 "foo" '(b))
-	;;=> [ "'a", 1, 'foo', [ "'b" ] ]
+    ;;=> [ "'a", 1, 'foo', [ "'b" ] ]
 
 However, TL also provides a list literal syntax using elements placed
-between square brackets:
+between square brackets. Unlike a quoted list, every element of a
+bracketed list is evaluated:
 
     鳥>  ['a 1 "foo" ['b]]
-	;;=> [ "'a", 1, 'foo', [ "'b" ] ]
+    ;;=> [ "'a", 1, 'foo', [ "'b" ] ]
+
+    鳥>  [(+ 1 2) 4]
+    ;;=> [ 3, 4 ]
 
 We've already seen some functions: `+`, `cons`, `first`, `rest`, and `head`.
-You can define new ones with def, which takes a symbol to use as the name, a 
-list of symbols representing the parameters, and then zero or more expressions 
-called the body.  When the function is called, those expressions will be 
-evaluated in order with the symbols in the body temporarily set ("bound") to 
-the corresponding argument. Whatever the last expression returns will be 
-returned as the value of the call.
+You can define new ones by combining `def`, which gives a name to a value,
+with `λ`, which creates a function. `λ` takes a list of symbols representing
+the parameters and then zero or more expressions called the body.  When the
+function is called, those expressions will be evaluated in order with the
+symbols in the body temporarily set ("bound") to the corresponding argument.
+Whatever the last expression returns will be returned as the value of the call.
+Note that `def` always binds its name in the global scope, even when it appears
+inside the body of a function or a `let`.
 
 Here's a function that takes two numbers and returns their average:
 
@@ -158,21 +194,38 @@ Here's a function that takes two numbers and returns their average:
 
 From the definition above you'll notice that TL uses a literal syntax for
 functions of the form `{args | body}`. This is sugar for the more conventional
-`(λ (x y) (/ (+ x y) 2))` form. In either case, the body of the function consists 
-of one expression, (/ (+ x y) 2). It's common for functions to consist of one 
+`(λ (x y) (/ (+ x y) 2))` form. In either case, the body of the function consists
+of one expression, (/ (+ x y) 2). It's common for functions to consist of one
 expression; in purely functional code (code with no side-effects) they always do.
+If the braces contain no `|` then the function takes no parameters and everything
+inside is the body, so `{(+ 1 2)}` is a function of no arguments that returns 3.
+
+Functions you define with two or more parameters are curried just like the
+built-in ones. Functions of zero or one parameter are more forgiving: any extra
+arguments are quietly ignored and a missing argument is simply `undefined`.
+
+    鳥>  ({a | a} 1 2)
+    ;;=> 1
 
 What's the strange-looking object returned as the value of the `def`
 expression?  That's what a function looks like.  In TL, as in most
 Lisps, functions are a data type, just like numbers or strings.
 
-Indeed, user-defined functions can be inspected at runtime:
+If you give `def` a third argument that is a string, and the value is a function,
+the string becomes the function's docstring, which you can read back with `doc`:
 
-	鳥>  (meta/body average)
-	;;=> [ [ "'/", [ "'+", "'x", "'y" ], 2 ] ]
-	
-	鳥>  (meta/params average)
-	;;=> [ "'x", "'y" ]
+    鳥>  (def sq {n | (* n n)} "Squares a number.")
+    ;;=> [Function: fn]
+    鳥>  (doc sq)
+    ;;=> 'Squares a number.'
+
+Indeed, user-defined functions can also be inspected at runtime:
+
+    鳥>  (meta/body average)
+    ;;=> [ [ "'/", [ "'+", "'x", "'y" ], 2 ] ]
+
+    鳥>  (meta/params average)
+    ;;=> [ "'x", "'y" ]
 
 This capability will come in handy later in the tutorial but for now we can
 proceed.
@@ -191,12 +244,12 @@ to a function that returns averages, and the result is 3.
 
 There's one thing you can't do with functions that you can do with
 data types like symbols and strings: you can't print them out in a
-way that could be read back in.  The reason is that the function 
+way that could be read back in.  The reason is that the function
 could be a closure; displaying closures is a tricky problem.
 
-In TL, data structures can be used wherever functions are, and
-they behave as functions from indices to whatever's stored there.
-So to get the first element of a string you say:
+In TL, strings and hash tables (which we will meet shortly) can be used
+where functions are. A string behaves as a function from indices to the
+characters stored there. So to get the first element of a string you say:
 
     鳥>  ("foo" 0)
     ;;=> 'f'
@@ -206,10 +259,14 @@ Or to get a slice of the string you can use:
     鳥>  ("foo" 0 2)
     ;;=> 'fo'
 
+The index arguments must be numbers written directly in the call; they
+are not evaluated, so `("foo" i)` will not look up the variable `i`.
+Lists cannot be applied this way: calling a list is an error.
+
 There is one commonly used operator for establishing temporary
 variables, namely `let`.
 
-    鳥>  (let (x 1) 
+    鳥>  (let (x 1)
            (+ x (* x 2)))
     ;;=> 3
 
@@ -219,23 +276,32 @@ To bind multiple variables, just add more pairs to the `let`.
            (+ (* x 2) (* y 2)))
     ;;=> 14
 
-So far we've only had things printed out implicity as a result of
+The bindings of a `let` are established in parallel: the expression for one
+name cannot see another name bound in the same `let`.
+
+    鳥>  (let (x 1)
+           (let (x 2 y x) y))
+    ;;=> 1
+
+Here `y` sees the outer `x`, not the `x` bound beside it.
+
+So far we've only had things printed out implicitly as a result of
 evaluating them.  The standard way to print things out in the middle
-of evaluation is with `out`. It takes multiple arguments, the first 
+of evaluation is with `out`. It takes multiple arguments, the first
 being the "port" to print to and the rest that print in order.
 
 Here's a variant of average that tells us what its arguments were:
 
-    鳥> (def average 
-	      {x y | (do (out <c> "my args were: " x " and " y crlf) 
-		             (/ (+ x y) 2))})
+    鳥>  (def average
+           {x y | (do (out <c> "my args were: " x " and " y crlf)
+                      (/ (+ x y) 2))})
     ;;=> [Function: curried]
-	
+
     鳥>  (average 100 200)
     my args were: 100 and 200
     ;;=> 150
 
-A couple of points to note about the call to `out` is that the first 
+A couple of points to note about the call to `out` is that the first
 argument is the "port" that the rest of the arguments are written to.
 In the case of the call above, the argument `<c>` means that the
 print happens to the console (i.e. stdout). Also, the argument `crlf`
@@ -243,7 +309,7 @@ indicates that a newline should be printed.
 
 The standard conditional operator is `if`.  Like `def`, it doesn't
 evaluate all of its arguments.  When given three arguments, it evaluates
-the first, and if that returns `true`, it returns the value of the
+the first, and if that returns a truthy value, it returns the value of the
 second, otherwise the value of the third:
 
     鳥>  (if (odd? 1) 'a 'b)
@@ -251,22 +317,28 @@ second, otherwise the value of the third:
     鳥>  (if (even? 1) 'a 'b)
     ;;=> "'b"
 
-Returning `true` means returning anything except `nil`.  `nil` is
+Only the falsy values count as false. There are exactly four of them:
+`false`, `undefined`, `js/null`, and the empty list `nil`. Everything else
+is truthy, including `0` and the empty string `""`. The empty list is
 conventionally used to represent falsity as well as the empty list.
 
     鳥>  (if nil 'a 'b)
-	;;=> "'b"
-	
+    ;;=> "'b"
+
     鳥>  nil
-	;;=> []
+    ;;=> []
 
-The symbol `#t` is often used to represent truth, but any value other 
-than `nil`, `false`, or `undefined` would serve just as well.
+    鳥>  (if 0 'a 'b)
+    ;;=> "'a"
 
-    鳥> (odd? 1)
+The literals `#t` and `#f` (also available as the global names `true` and
+`false`) are the booleans. They are not symbols. Any truthy value would serve
+as true just as well as `#t`.
+
+    鳥>  (odd? 1)
     ;;=> true
-	
-    鳥> (odd? 2)
+
+    鳥>  (odd? 2)
     ;;=> false
 
 If the third argument to `if` is missing the result is `undefined`.
@@ -278,8 +350,8 @@ Each argument to if is a single expression, so if you want to do
 multiple things depending on the result of a test, combine them
 into one expression with `do`.
 
-    鳥>  (do (out <c> "hello" crlf) 
-	         (+ 2 3))
+    鳥>  (do (out <c> "hello" crlf)
+             (+ 2 3))
     hello
     ;;=> 5
 
@@ -291,151 +363,189 @@ condition is true, you could say
              2))
     ;;=> 2
 
-As shown, the last expression in the `do` block is the return value of 
+As shown, the last expression in the `do` block is the return value of
 the block itself.
 
-    鳥>  (and nil 
-	       (out <c> "you'll never see this"))
+The operators `and` and `or` also evaluate only as much as they need to.
+`and` returns the first falsy value it finds, or the last value if there is
+none; `or` returns the first truthy value, or the last value if there is none.
+
+    鳥>  (and nil
+              (out <c> "you'll never see this"))
     ;;=> []
 
-The negation operator is called `no`, a name that also works when
-talking about `nil` as the empty list.  Here's a function to return
-the length of a list:
+    鳥>  (or false nil "x")
+    ;;=> 'x'
 
-    鳥>  (def mylen 
-	       (λ (xs)
+The function `no` is a close relative of falsity but not the same thing. It
+returns `true` for `false`, for the empty list and for the empty string, and
+`false` for everything else. Since it works for `nil` as the empty list, it's
+the usual way to test whether a list has run out. If you want logical negation
+of truthiness, the function `not` is the one to use, and unlike `no` it
+treats `0`, `""` and `undefined` just like any other truthy or falsy value:
+
+    鳥>  (no nil)
+    ;;=> true
+    鳥>  (no 0)
+    ;;=> false
+    鳥>  (not nil)
+    ;;=> true
+    鳥>  (not "")
+    ;;=> false
+
+Here's a function to return the length of a list:
+
+    鳥>  (def mylen
+           (λ (xs)
              (if (no xs)
                0
                (+ 1 (mylen (rest xs))))))
-	;;=> [Function: fn]
+    ;;=> [Function: fn]
 
 If the list is `nil` the function will immediately return 0.  Otherwise
 it returns 1 more than the length of the `rest` of the list.
 
-	鳥>  (mylen nil)
-	;;=> 0
-	鳥>  (mylen '(a b c))
-	;;=> 3
+    鳥>  (mylen nil)
+    ;;=> 0
+    鳥>  (mylen '(a b c))
+    ;;=> 3
 
 I called it `mylen` because there's already a function called `len` for
 this.  You're welcome to redefine TL functions, but redefining
 `len` this way might break code that depended on it, because `len` works
-on more than lists like strings and even functions.
+on more than lists like strings and even functions. For a function it
+returns the number of parameters.
 
     鳥>  (len "abc")
-	;;=> 3
+    ;;=> 3
     鳥>  (len {a | a})
-	;;=> 1
+    ;;=> 1
     鳥>  (len +)
-	;;=> 2
+    ;;=> 2
+
+(See the notes at the end for a quirk of `len` on empty things.)
 
 The standard comparison operator is `is?`, which returns `true` if its
-arguments are identical or, if lexemes (i.e. strings and symbols), have the 
+arguments are identical or, if lexemes (i.e. strings and symbols), have the
 same characters.
 
-	鳥>  (is? 'a 'a)
-	;;=> true
-	鳥>  (is? "foo" "foo")
-	;;=> true
-	鳥>  (let (x ['a]) (is? x x))
-	;;=> true
-	鳥>  (is? ['a] ['a])
+    鳥>  (is? 'a 'a)
+    ;;=> true
+    鳥>  (is? "foo" "foo")
+    ;;=> true
+    鳥>  (let (x ['a]) (is? x x))
+    ;;=> true
+    鳥>  (is? ['a] ['a])
     ;;=> false
 
 Note that it returns false for two lists with the same elements.
 There's another operator for that, `eqv?` (from equivalent).
 
     鳥>  (eqv? ['a] ['a])
-	;;=> true
-	
+    ;;=> true
+
 If you want to test whether something is one of several alternatives,
 you could use `or`.
 
-    鳥>  (let (x 'c) 
-	       (or (is? x 'a) (is? x 'b) (is? x 'c)))
-	;;=> true
-	
-The `cond` operator takes alternating expression pairs and returns
-the value of the expression after the first that returns a truthy
-value. 
-	
-    鳥>  (def translate 
+    鳥>  (let (x 'c)
+           (or (is? x 'a) (is? x 'b) (is? x 'c)))
+    ;;=> true
+
+The `cond` operator takes alternating test and result pairs and returns
+the value of the result after the first test that is truthy. If no test
+is truthy it returns `js/null`. A pair that is missing its result is an
+error.
+
+    鳥>  (def translate
            (λ (sym)
              (cond
-               (is? sym 'apple) 'mela 
+               (is? sym 'apple) 'mela
                (is? sym 'onion) 'cipolla
                #t 'che?)))
-	;;=> [Function: fn]
-	
+    ;;=> [Function: fn]
+
     鳥>  (translate 'apple)
     ;;=> "'mela"
     鳥>  (translate 'syzygy)
     ;;=> "'che?"
 
-The `map` function takes a function and a list and returns the 
+The `map` function takes a function and a list and returns the
 result of applying the function to successive elements.
 
-	鳥>  (map (+ 10) '(1 2 3))
-	;;=> [ 11, 12, 13 ]
+    鳥>  (map (+ 10) '(1 2 3))
+    ;;=> [ 11, 12, 13 ]
 
 Removing variables is a particularly good way to make programs
 shorter.  An unnecessary variable increases the conceptual load of
 a program by more than just what it adds to the length.
 
-You can compose functions using the `comp` function. Composed
-functions are convenient as arguments.
+You can compose functions using the `comp` function, which applies
+its functions from right to left. Composed functions are convenient
+as arguments.
 
     鳥>  (map (comp first rest) '((a b) (c d) (e f)))
-	;;=> [ "'b", "'d", "'f" ]
+    ;;=> [ "'b", "'d", "'f" ]
 
-You can also negate a function by calling `not` on its result.
+The function `->` is the same idea read in the other direction: it
+applies its functions in sequence from left to right, so
+`((-> rest first) '(a b c))` is `'b`.
+
+    鳥>  ((-> rest first) '(a b c))
+    ;;=> "'b"
+
+The function `not`, which we met above, returns the logical negation of a
+value's truthiness, so composing it with a predicate gives you the
+opposite predicate:
 
     鳥>  (map (comp not odd?) '(1 2 3 4 5 6))
-	;;=> [ false, true, false, true, false, true ]
+    ;;=> [ false, true, false, true, false, true ]
 
-There's another function siliar to `comp` that takes a number of 
-functions and applies them in sequence, building a list of each
-of the results called `juxt`.
+There's another function similar to `comp` called `juxt`. It takes a number of
+functions and returns a function that applies each of them to the same
+argument, building a list of each of the results.
 
-	 鳥>  ((juxt first rest) '(1 2 3))
-	 ;;=> [ 1, [ 2, 3 ] ]
+    鳥>  ((juxt first rest) '(1 2 3))
+    ;;=> [ 1, [ 2, 3 ] ]
 
 There are a number of functions like `map` that apply functions to
 successive elements of a sequence.  The most commonly used is `filter`,
 which returns the elements satisfying some test.
 
-	鳥>  (filter odd? '(1 2 3 4 5 6 7))
-	;;=> [ 1, 3, 5, 7 ]
+    鳥>  (filter odd? '(1 2 3 4 5 6 7))
+    ;;=> [ 1, 3, 5, 7 ]
 
 Another includes `remove`, which does the opposite of `filter`.
 
-	鳥>  (remove odd? '(1 2 3 4 5 6))
-	;;=> [ 2, 4, 6 ]
+    鳥>  (remove odd? '(1 2 3 4 5 6))
+    ;;=> [ 2, 4, 6 ]
 
 Lists can be used to represent a wide variety of data structures,
 but if you want to store key/value pairs efficiently, TL also has
 hash tables.
 
     鳥>  (def airports (hash))
-	;;=> Map {}
+    ;;=> Map {}
     鳥>  (def airports2 (set airports "Boston" 'bos))
-	;;=> Map { 'Boston' => "'bos" }
+    ;;=> Map { 'Boston' => "'bos" }
     鳥>  airports
     ;;=> Map {}
     鳥>  airports2
     ;;=> Map { 'Boston' => "'bos" }
-	
+
+As with lists, no operation changes a hash table: `set` returns a new
+table and leaves the original alone.
+
 If you want to create a hash table filled with values, you can use
-the `hash` function passing alternating key/value pairs which returns the 
-corresponding hash table.
-	
+the `hash` function passing alternating key/value pairs which returns the
+corresponding hash table. Passing an odd number of arguments is an error.
+
     鳥>  (hash 'x 1 'y 2)
     ;;=> Map { "'x" => 1, "'y" => 2 }
-	
+
 Retrieving items from a hash map is done via the `get` function.
 
-    鳥>  (let (m (hash 'x 1 'y 2)) 
-	       (get m 'x))
+    鳥>  (let (m (hash 'x 1 'y 2))
+           (get m 'x))
     ;;=> 1
     鳥>  (let (m (hash 'x 1 'y 2))
            (get m 'a))
@@ -443,19 +553,19 @@ Retrieving items from a hash map is done via the `get` function.
 
 Like strings, hash tables can be used wherever functions are.
 
-    鳥>  (let (m (hash 'x 1 'y 2)) 
+    鳥>  (let (m (hash 'x 1 'y 2))
            (m 'x))
     ;;=> 1
 
     鳥>  (def codes (hash "Boston" 'bos "San Francisco" 'sfo "Paris" 'cdg))
-    ;;=> Map {'Boston' => "'bos", 'San Francisco' => "'sfo", 'Paris' => "'cdg" }
-	
+    ;;=> Map { 'Boston' => "'bos", 'San Francisco' => "'sfo", 'Paris' => "'cdg" }
+
     鳥>  (map codes '("Paris" "Boston" "San Francisco"))
     ;;=> [ "'cdg", "'bos", "'sfo" ]
 
 The function `keys` returns the keys in a hash table, `vals` returns
 the values, and `pairs` returns an array of the key/value pairs in the
-hash.
+hash, all in insertion order.
 
     鳥>  (keys codes)
     ;;=> [ 'Boston', 'San Francisco', 'Paris' ]
@@ -464,16 +574,20 @@ hash.
     鳥>  (pairs codes)
     ;;=> [ [ 'Boston', "'bos" ], [ 'San Francisco', "'sfo" ], [ 'Paris', "'cdg" ] ]
 
+Keys are matched by identity (the same rule as `is?`), so strings, symbols
+and numbers work as you would expect, but a list can only be used to look up
+a value if you pass the very same list object that you stored.
 
-The most general way to build strings is `str`, which takes any number of 
+The most general way to build strings is `str`, which takes any number of
 arguments and mushes them into a string:
 
     鳥>  (str 99 " bottles of " 'bee ['r])
     ;;=> '99 bottles of bee[r]'
 
 The `push` and `pop` operators treat lists as stacks, pushing a new
-element on the front and popping one off respectively but in a 
-non-destructive way.
+element on the front and popping one off respectively but in a
+non-destructive way. Note that `push` takes the stack first and the
+new element second, the opposite of `cons`.
 
     鳥>  (def x '(c a b))
     ;;=> [ "'c", "'a", "'b" ]
@@ -487,23 +601,23 @@ non-destructive way.
     ;;=> [ "'c", "'a", "'b" ]
 
 While managing stacks non-destructively is a powerful technique, there
-are circumstances where you might want to manipulate a stack in 
-place. While lists cannot be changed by the TL mechanisms, there is 
+are circumstances where you might want to manipulate a stack in
+place. While lists cannot be changed by the TL mechanisms, there is
 a way to model imperative change via the `ref` type. A `ref` is
-analogous to a bucket that holds a value. While the value in the 
+analogous to a bucket that holds a value. While the value in the
 bucket does not itself change, we can change what's in the bucket
-by applying functions to it and storing the result in the bucket 
+by applying functions to it and storing the result in the bucket
 instead.
 
     鳥>  (def stack (ref '(c a b)))
     ;;=> Ref { _value: [ "'c", "'a", "'b" ], _validator: undefined }
 
-The `ref` named `stack` now holds the list that you'd like to 
+The `ref` named `stack` now holds the list that you'd like to
 manipulate. However, trying to pop the `ref` directly will not
-work. Instead, TL provides a couple of functions that will 
+work. Instead, TL provides a couple of functions that will
 manipulate the contents of the `ref` -- namely `swap!` and `cas!`.
 The `swap!` function takes the ref that you want to change, a
-function to apply to the value in the `ref` and any additional 
+function to apply to the value in the `ref` and any additional
 arguments that the function needs to perform its action: [^1]
 
     鳥>  (swap! stack pop)
@@ -515,14 +629,16 @@ arguments that the function needs to perform its action: [^1]
 
 The `cas!` function works similarly except that it takes an
 additional value that denotes the value that you expect should
-be in the `ref` before the given function is applied. If the 
-expected value does not match the actual value then the change
-fails.
+be in the `ref` before the given function is applied. If the
+expected value is not equivalent (in the sense of `eqv?`) to the actual
+value then the change fails and `undefined` is returned.
 
     鳥>  (cas! stack '(f a b) pop)
     ;;=> [ "'a", "'b" ]
     鳥>  stack
     ;;=> Ref { _value: [ "'a", "'b" ], _validator: undefined }
+    鳥>  (cas! stack '(z) pop)
+    ;;=> undefined
 
 To get the value out of a `ref` the function `snap` is used. [^2]
 
@@ -530,11 +646,12 @@ To get the value out of a `ref` the function `snap` is used. [^2]
     ;;=> [ "'a", "'b" ]
 
 The `sort` function returns a copy of a sequence sorted according to
-the function given as the first argument.
+the function given as the first argument. That function is a "comes
+before" predicate such as `<`.
 
     鳥>  (sort < '(2 9 3 7 5 1))
     ;;=> [ 1, 2, 3, 5, 7, 9 ]
-	
+
 In practice the things one needs to sort are rarely just lists of
 numbers.  More often you'll need to sort things according to some
 property other than their value, e.g.
@@ -542,29 +659,26 @@ property other than their value, e.g.
     鳥>  (sort {l r | (< (len l) (len r))} '("orange" "pea" "apricot" "apple"))
     ;;=> [ 'pea', 'apple', 'orange', 'apricot' ]
 
-TL's sort is stable, meaning the relative positions of elements
-judged equal by the comparison function won't change:
+Do not rely on any particular ordering of elements that the predicate
+considers equal; TL makes no promise about it.
 
-    鳥>  (sort {l r | (< (len l) (len r))} '("aa" "bb" "cc"))
-    ;;=> [ 'aa', 'bb', 'cc' ]
-	
 To supply a list of arguments to a function, use `apply`:
 
     鳥>  (apply + '(1 2))
     ;;=> 3
 
-As with all functions, supplying fewer arguments than a function 
+As with all functions, supplying fewer arguments than a function
 expects using `apply` will return a curried function.
 
     鳥>  (apply + '(1))
-    ;;=> { [Function: curried] body: [Function: curried], params: [] }
+    ;;=> [Function: curried]
     鳥>  ((apply + '(1)) 2)
     ;;=> 3
 
-Let's take a moment to talk about macros as most Lisps have them. 
-Macros are basically functions that generate code. The code generated 
+Let's take a moment to talk about macros as most Lisps have them.
+Macros are basically functions that generate code. The code generated
 by macros is basically fed back into the Lisp interpreter and executed.
-This feature allows programmers to create custom syntaxtic structures 
+This feature allows programmers to create custom syntactic structures
 that bottom out at Lisp primitives. Currently, TL doesn't have macros
 but via the use of currying and light-weight function syntax you can
 create interesting pseudo-syntax structures.
@@ -573,12 +687,12 @@ The function `when` is a good example of a TL pseudo-syntax that is
 typically implemented as a macro in most Lisps.
 
     鳥>  (when {1} {
-	       (out <c> "hello" crlf) 
-		   2
-		   })
+           (out <c> "hello" crlf)
+           2
+           })
     hello
     ;;=> 2
-	
+
 The implementation of `when` is pretty simple:
 
     (def when
@@ -587,13 +701,13 @@ The implementation of `when` is pretty simple:
           (body)
           nil)))
 
-The use of the bracketed function syntax allows the deferal of the 
+The use of the bracketed function syntax allows the deferral of the
 body of `when` until the conditional part evaluates as truthy.
 
     鳥>  (when {#f} {
-           (out <c> "hello" crlf) 
-    	   2
-   	   })
+           (out <c> "hello" crlf)
+           2
+           })
     ;;=> []
 
 We now know enough TL to read the definitions of some of the
@@ -605,22 +719,18 @@ predefined functions.  Here are a few of the simpler ones.
     (def second (comp first rest))
     (def third  (-> rest rest first))
 
-    (def map 
+    (def map
       (λ (fn list)
-        (if (no list) 
+        (if (no list)
           list
           (cons (fn (first list))
                 (map fn (rest list))))))
-
-    (def reverse
-      (λ (list)
-        (reduce {acc x | (cons x acc)} nil list)))
 
     (def reduce
       (λ (fn init list)
         (if (no list)
           init
-          (reduce fn 
+          (reduce fn
                   (fn init (first list))
                   (rest list)))))
 
@@ -639,15 +749,21 @@ predefined functions.  Here are a few of the simpler ones.
             (cons (first list) (filter fn (rest list)))
             (filter fn (rest list))))))
 
+    (def reverse
+      (λ (list)
+        (reduce {acc x | (cons x acc)} nil list)))
+
 These definitions are taken from core.lisp. As its name suggests,
 reading that file is a good way to learn more about both TL and
 functional programming techniques. Nothing in it is used before it's
 defined; it is an exercise in building the part of the language
 written in TL up from the "axioms" defined in lisp.js. I hoped this
-would yield a simple language. The definitions in core.lisp are also 
-an experiment in another way. They are the language spec.
+would yield a simple language. The definitions in core.lisp are also
+an experiment in another way. They are the language's most honest
+specification, with the written specification derived from them and
+from lisp.js.
 
-It may sound rather dubious to say that the only spec for something
+It may sound rather dubious to say that the specification of something
 is its implementation.  It sounds like the sort of thing one might
 say about C++, or the Common Lisp loop macro.  But that's also how
 math works.  If the implementation is sufficiently abstract, it
@@ -664,7 +780,7 @@ Notes
 =====
 
 [^1]: The `ref` type is how one would implement something like the
-ubitquitous counter.
+ubiquitous counter.
 
     (let (counter (ref 0))
       (def new-id   {(swap! counter (+ 1))})
@@ -673,34 +789,21 @@ ubitquitous counter.
 Its use being:
 
     鳥>  (new-id)
-	;;=> 1
+    ;;=> 1
     鳥>  (new-id)
-	;;=> 2
+    ;;=> 2
     鳥>  (reset-id)
-	;;=> 0
+    ;;=> 0
 
 [^2]: The `ref` function also accepts an optional *validation* function
 that verifies that every change to the `ref` adheres to the function.
-If the value in the `ref` falses a validation check then the value
+If the new value would fail the validation check then the value
 `undefined` is returned and the value in the `ref` remains unchanged.
+Creating a `ref` with an initial value that fails validation is an error.
 
     鳥>  (def bad (ref 1 pos?))
-	;;=> Ref { _value: 1, _validator: [Function: function...] }
+    ;;=> Ref { _value: 1, _validator: [Function: fn] }
     鳥>  (swap! bad + -10)
-	;;=> undefined
+    ;;=> undefined
     鳥>  (snap bad)
-	;;=> 1
-
-
-
-
-
-    鳥> 
-    鳥> 
-    鳥> 
-    鳥> 
-    鳥> 
-    鳥> 
-    鳥> 
-    鳥> 
-	
+    ;;=> 1

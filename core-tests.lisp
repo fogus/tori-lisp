@@ -61,3 +61,13 @@
 
 (check {(hypo 3 4)}          is? 5 "test math/sqrt")
 (check {(hypo 0 0)}          is? 0 "test math/sqrt")
+
+(defprotocol Shout
+  "A test protocol to make things louder"
+  (say [this] "Say it with passion."))
+
+(extend-type String
+  Shout
+  (say [this] (str this "!")))
+
+(check {(Shout/say "hi")}    is? "hi!" "test protocol extended to strings")

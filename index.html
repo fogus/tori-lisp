@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tori-Lisp</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/immutable/5.1.9/immutable.js" integrity="sha512-GB+8ahoV5bEW38kXcrL8fWOUbSVapIXW3KJSpYv/Wm9TWUd0Tbq/FUHggAHE2oVEjM1IbSG3xC6i0/u0yKpEHg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         * {
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
             margin: 0;
@@ -17,7 +18,7 @@
             min-height: 100vh;
             color: #333;
         }
-        
+
         .container {
             max-width: 1000px;
             margin: 0 auto;
@@ -27,7 +28,7 @@
             padding: 30px;
             backdrop-filter: blur(10px);
         }
-        
+
         h1 {
             text-align: center;
             color: #2a5298;
@@ -35,7 +36,7 @@
             font-size: 2.5em;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
         }
-        
+
         .version {
             font-size: 0.4em;
             color: #666;
@@ -44,17 +45,17 @@
             margin-left: 10px;
             text-shadow: none;
         }
-        
+
         .repl-section {
             margin-bottom: 25px;
         }
-        
+
         .repl-section h2 {
             color: #1e3c72;
             margin-bottom: 10px;
             font-size: 1.2em;
         }
-        
+
         #input {
             width: 100%;
             height: 150px;
@@ -68,19 +69,19 @@
             transition: all 0.3s ease;
             line-height: 1.5;
         }
-        
+
         #input:focus {
             outline: none;
             border-color: #2a5298;
             box-shadow: 0 0 10px rgba(42, 82, 152, 0.3);
             background: white;
         }
-        
+
         .button-container {
             text-align: center;
             margin: 20px 0;
         }
-        
+
         #evalBtn {
             background: linear-gradient(45deg, #2a5298, #1e3c72);
             color: white;
@@ -95,16 +96,16 @@
             text-transform: uppercase;
             letter-spacing: 1px;
         }
-        
+
         #evalBtn:hover {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(42, 82, 152, 0.4);
         }
-        
+
         #evalBtn:active {
             transform: translateY(0);
         }
-        
+
         #output {
             width: 100%;
             height: 200px;
@@ -118,19 +119,19 @@
             white-space: pre-wrap;
             line-height: 1.5;
         }
-        
+
         .examples {
             background: rgba(42, 82, 152, 0.1);
             padding: 20px;
             border-radius: 10px;
             margin-top: 25px;
         }
-        
+
         .examples h3 {
             color: #1e3c72;
             margin-top: 0;
         }
-        
+
         .example {
             background: white;
             padding: 10px;
@@ -142,12 +143,12 @@
             font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
             font-size: 13px;
         }
-        
+
         .example:hover {
             background: #f8f9fa;
             transform: translateX(5px);
         }
-        
+
         .error {
             color: #d32f2f;
             background: rgba(211, 47, 47, 0.1);
@@ -155,11 +156,11 @@
             border-radius: 6px;
             border-left: 4px solid #d32f2f;
         }
-        
+
         .success {
             color: #2e7d32;
         }
-        
+
         .clear-btn {
             background: #666;
             color: white;
@@ -171,11 +172,11 @@
             margin-left: 10px;
             transition: background 0.3s ease;
         }
-        
+
         .clear-btn:hover {
             background: #555;
         }
-        
+
         .github-link {
             position: absolute;
             top: 30px;
@@ -190,12 +191,12 @@
             backdrop-filter: blur(5px);
             transition: all 0.3s ease;
         }
-        
+
         .github-link:hover {
             background: rgba(255, 255, 255, 0.3);
             transform: translateY(-2px);
         }
-        
+
         .footer {
             margin-top: 40px;
             padding: 20px 0;
@@ -204,12 +205,12 @@
             color: #666;
             font-size: 12px;
         }
-        
+
         .footer a {
             color: #2a5298;
             text-decoration: none;
         }
-        
+
         .footer a:hover {
             text-decoration: underline;
         }
@@ -217,26 +218,26 @@
 </head>
 <body>
     <a href="https://github.com/fogus/tori-lisp" class="github-link" target="_blank">GitHub</a>
-    
+
     <div class="container">
         <h1>Tori-Lisp<span class="version" id="version"></span></h1>
-        
+
         <div class="repl-section">
             <h2>Input Expression</h2>
             <textarea id="input" placeholder="Enter your Tori-Lisp expression here...
 Example: (+ 1 2 3)"></textarea>
         </div>
-        
+
         <div class="button-container">
             <button id="evalBtn">Eval</button>
             <button id="clearBtn" class="clear-btn">Clear All</button>
         </div>
-        
+
         <div class="repl-section">
             <h2>Listener</h2>
             <div id="output">Ready to evaluate Tori-Lisp expressions...</div>
         </div>
-        
+
         <div class="examples">
             <h3>Examples (click to paste fragment):</h3>
             <div class="example" onclick="loadExample('(+ 1 2)')">(+ 1 2) - Basic arithmetic</div>
@@ -251,130 +252,134 @@ Example: (+ 1 2 3)"></textarea>
 	    <div class="example" onclick="loadExample('(fib0 5)')">TODO: Fix (fib0 5)</div>
 	    <div class="example" onclick="">TODO: Reset builds a new environment. Save the old one?</div>
         </div>
-        
+
         <div class="footer">
             <p>&copy; 2025 Michael Fogus. All rights reserved.</p>
-            <p>Created with λove by <a href="https://www.fogus.me">Fogus</a> | 
-               <a href="https://github.com/fogus/tori-lisp/blob/main/LICENSE">MIT License</a> | 
+            <p>Created with λove by <a href="https://www.fogus.me">Fogus</a> |
+               <a href="https://github.com/fogus/tori-lisp/blob/main/LICENSE">MIT License</a> |
                <a href="https://github.com/fogus/tori-lisp/issues">Report Issues</a></p>
         </div>
     </div>
 
     <script src="lisp.js"></script>
     <script>
-        const input = document.getElementById('input');
-        const output = document.getElementById('output');
-        const evalBtn = document.getElementById('evalBtn');
-        const clearBtn = document.getElementById('clearBtn');
-        
-        let history = [];
-        
-        function evaluate() {
-            const code = input.value.trim();
-            if (!code) {
-                updateOutput('Please enter a Tori-Lisp expression', 'error');
-                return;
-            }
-            
-            try {
-                const result = lisp.evil(code);
-                const resultStr = formatResult(result);
-                history.push({ input: code, output: resultStr, success: true });
-                updateOutput(`> ${code}\n${resultStr}`, 'success');
-            } catch (error) {
-                const errorMsg = `Error: ${error.message}`;
-                history.push({ input: code, output: errorMsg, success: false });
-                updateOutput(`> ${code}\n${errorMsg}`, 'error');
-            }
+      const input = document.getElementById('input');
+      const output = document.getElementById('output');
+      const evalBtn = document.getElementById('evalBtn');
+      const clearBtn = document.getElementById('clearBtn');
+
+      let history = [];
+
+      function evaluate() {
+        const code = input.value.trim();
+        if (!code) {
+          updateOutput('Please enter a Tori-Lisp expression', 'error');
+          return;
         }
-        
-        function formatResult(result) {
-            if (result === undefined) return 'undefined';
-            if (result === null) return 'null';
-            if (typeof result === 'string') return `"${result}"`;
-            if (Array.isArray(result)) {
-                return '[' + result.map(formatResult).join(' ') + ']';
-            }
-            if (result instanceof Map) {
-                const entries = Array.from(result.entries());
-                const formatted = entries.map(([k, v]) => `${formatResult(k)} ${formatResult(v)}`).join(' ');
-                return `{${formatted}}`;
-            }
-            if (typeof result === 'function') {
-                return `#<function:${result.name || 'anonymous'}>`;
-            }
-            return String(result);
+
+        try {
+          const result = lisp.evil(code);
+          const resultStr = formatResult(result);
+          history.push({ input: code, output: resultStr, success: true });
+          updateOutput(`> ${code}\n${resultStr}`, 'success');
+        } catch (error) {
+          const errorMsg = `Error: ${error.message}`;
+          history.push({ input: code, output: errorMsg, success: false });
+          updateOutput(`> ${code}\n${errorMsg}`, 'error');
         }
-        
-        function updateOutput(text, type = '') {
-            output.textContent = text;
-            output.className = type;
-            output.scrollTop = output.scrollHeight;
+      }
+
+      function formatResult(result) {
+        if (result === undefined) return 'undefined';
+        if (result === null) return 'null';
+        if (typeof result === 'string') return `"${result}"`;
+        if (Array.isArray(result)) {
+          return '[' + result.map(formatResult).join(' ') + ']';
         }
-        
-        function loadExample(example) {
-            input.value = example;
-            input.focus();
+        if (result instanceof Map) {
+          const entries = Array.from(result.entries());
+          const formatted = entries.map(([k, v]) => `${formatResult(k)} ${formatResult(v)}`).join(' ');
+          return `{${formatted}}`;
         }
-        
-        function clearAll() {
-            input.value = '';
-            output.textContent = 'Ready to evaluate Tori-Lisp expressions...';
-            output.className = '';
-            history = [];
-            input.focus();
+        if (typeof result === 'function') {
+          return `#<function:${result.name || 'anonymous'}>`;
         }
-        
-        function loadCoreLibrary() {
-            fetch('core.lisp')
-                .then(response => {
-                    if (!response.ok) {
-                        updateOutput('Warning: core.lisp not found - running without base library', 'error');
-                        return null;
-                    }
-                    return response.text();
-                })
-                .then(coreCode => {
-                    if (coreCode) {
-                        try {
-                          lisp.evil("(do " + coreCode +")");
-                            updateOutput('Core library loaded successfully', 'success');
-                        } catch (error) {
-                            updateOutput(`Error loading core library: ${error.message}`, 'error');
-                        }
-                    }
-                })
-                .catch(error => {
-                    updateOutput(`Failed to load core.lisp: ${error.message}`, 'error');
-                });
-        }
-        
-        // Event listeners
-        evalBtn.addEventListener('click', evaluate);
-        clearBtn.addEventListener('click', clearAll);
-        
-        // Allow Ctrl+Enter to evaluate
-        input.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.key === 'Enter') {
-                e.preventDefault();
-                evaluate();
-            }
-        });
-        
-        // Focus input on page load
+        return String(result);
+      }
+
+      function updateOutput(text, type = '') {
+        output.textContent = text;
+        output.className = type;
+        output.scrollTop = output.scrollHeight;
+      }
+
+      function loadExample(example) {
+        input.value = example;
         input.focus();
-        
-        // Display version number
-        document.getElementById('version').textContent = `v${lisp.VERSION}`;
-        
-        // Load core.lisp library
-        loadCoreLibrary();
-        
-        // Auto-resize textarea
-        input.addEventListener('input', function() {
-            this.style.height = 'auto';
-            this.style.height = Math.max(150, this.scrollHeight) + 'px';
-        });
+      }
+
+      function clearAll() {
+        input.value = '';
+        output.textContent = 'Ready to evaluate Tori-Lisp expressions...';
+        output.className = '';
+        history = [];
+        input.focus();
+      }
+
+      function loadCoreLibrary() {
+        fetch('core.lisp')
+          .then(response => {
+            if (!response.ok) {
+              updateOutput('Warning: core.lisp not found - running without base library', 'error');
+              return null;
+            }
+            return response.text();
+          })
+          .then(coreCode => {
+            if (coreCode) {
+              try {
+                lisp.evil("(do " + coreCode +")");
+                updateOutput('Core library loaded successfully', 'success');
+              } catch (error) {
+                updateOutput(`Error loading core library: ${error.message}`, 'error');
+              }
+            }
+          })
+          .catch(error => {
+            updateOutput(`Failed to load core.lisp: ${error.message}`, 'error');
+          });
+      }
+
+      // Event listeners
+      evalBtn.addEventListener('click', evaluate);
+      clearBtn.addEventListener('click', clearAll);
+
+      // Allow Ctrl+Enter to evaluate
+      input.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') {
+          e.preventDefault();
+          evaluate();
+        }
+      });
+
+      // Focus input on page load
+      input.focus();
+
+      // Display version number
+      document.getElementById('version').textContent = `v${lisp.VERSION}`;
+
+      // Load core.lisp library
+      loadCoreLibrary();
+
+      // Auto-resize textarea
+      input.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.max(150, this.scrollHeight) + 'px';
+      });
+
+      var l = Immutable.List([1, 2, 3, 4]);
+      lisp.core["'imm-list-ex"] = l;
+      lisp.core["'imm-size"] = function(l) { return l.size; };
     </script>
 </body>
 </html>
